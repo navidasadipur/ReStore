@@ -12,7 +12,7 @@ public sealed class ZarinpalSettingsTests
     private const string OtherMerchant = "22222222-2222-4222-8222-222222222222";
 
     private static IConfiguration Configuration(string mode = "Sandbox", string? merchant = ZarinpalSettings.SandboxMerchantId,
-        string? callback = "http://localhost:5000/api/payments/zarinpal/callback")
+        string? callback = "http://localhost:5021/api/payments/zarinpal/callback")
         => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ZarinpalSettings:Mode"] = mode,
@@ -81,7 +81,7 @@ public sealed class ZarinpalSettingsTests
 
     [Theory]
     [InlineData("http://shop.example.com/callback")]
-    [InlineData("http://localhost:5000/callback")]
+    [InlineData("http://localhost:5021/callback")]
     [InlineData("https://localhost/callback")]
     [InlineData("https://127.0.0.1/callback")]
     public void Production_callbacks_require_HTTPS_and_a_non_loopback_host(string callback)

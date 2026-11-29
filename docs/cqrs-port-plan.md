@@ -375,11 +375,11 @@ untouched rather than "fixed".
 # the four documented smoke checks need Postgres
 docker compose up -d db
 dotnet run --project SourceApi/ReStore.Api -c Release
-curl -i http://localhost:5000/api/products          # 18 products + Pagination header
-curl -X POST http://localhost:5000/api/account/login \
+curl -i http://localhost:5021/api/products          # 18 products + Pagination header
+curl -X POST http://localhost:5021/api/account/login \
      -H 'Content-Type: application/json' \
      -d '{"username":"admin","password":"Pa$$w0rd"}'  # JWT
-curl -i http://localhost:5000/api/orders             # 401
+curl -i http://localhost:5021/api/orders             # 401
 
 # the Dockerfile changed the most, so build the image once
 docker compose build app
