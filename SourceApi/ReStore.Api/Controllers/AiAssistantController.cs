@@ -31,6 +31,13 @@ public class AiAssistantController(IMcpChatClient client) : BaseApiController
             return StatusCode(StatusCodes.Status502BadGateway);
         }
     }
+
+    [HttpPost("/aiAssistant/pingChat")]
+    public async Task<ActionResult<AiAssistantMessage>> PingChat([FromBody] AiAssistantMessage request, CancellationToken cancellationToken)
+    {
+            return new AiAssistantMessage($"This message is from ping chat. this was sent: {request.Message}");
+    }
 }
+
 
 public sealed record AiAssistantMessage([Required] string Message);

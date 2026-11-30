@@ -36,7 +36,7 @@ public sealed class ZarinpalPaymentServiceTests
         sent.RootElement.GetProperty("amount").GetInt64().Should().Be(1_500_000);
         sent.RootElement.GetProperty("currency").GetString().Should().Be("IRR");
         sent.RootElement.GetProperty("merchant_id").GetString().Should().Be(ZarinpalSettings.SandboxMerchantId);
-        sent.RootElement.GetProperty("callback_url").GetString().Should().Be("http://localhost:5000/api/payments/zarinpal/callback");
+        sent.RootElement.GetProperty("callback_url").GetString().Should().Be("http://localhost:5021/api/payments/zarinpal/callback");
         var saved = await store.Context.PaymentAttempts.AsNoTracking().SingleAsync();
         saved.OrderId.Should().Be(order.OrderId);
         saved.Authority.Should().Be(Authority);
@@ -155,7 +155,7 @@ public sealed class ZarinpalPaymentServiceTests
         {
             ["ZarinpalSettings:Mode"] = "Sandbox",
             ["ZarinpalSettings:MerchantId"] = ZarinpalSettings.SandboxMerchantId,
-            ["ZarinpalSettings:CallbackUrl"] = "http://localhost:5000/api/payments/zarinpal/callback"
+            ["ZarinpalSettings:CallbackUrl"] = "http://localhost:5021/api/payments/zarinpal/callback"
         }).Build());
 
     private static async Task<OrderEntity> SaveOrderAsync(SqliteStore store)
