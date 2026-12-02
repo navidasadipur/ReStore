@@ -49,7 +49,7 @@ Replace the database placeholder with your local settings. Keep the signing key
 stable if you want issued tokens to survive API restarts. Configuration may also
 come from development user secrets; do not put real credentials in documentation.
 
-The HTTP profile listens on `http://localhost:5000`. Startup attempts migrations and
+The HTTP profile listens on `http://localhost:5021`. Startup attempts migrations and
 initialization, logs database failures and continues; check `/health/db` before
 expecting database-backed operations to work.
 Readiness checks connectivity, not complete schema or payment-flow correctness.
@@ -63,7 +63,7 @@ npm start
 ```
 
 The client runs at `http://localhost:3000`; its development API URL is
-`http://localhost:5000/api/`. That origin is allowed by the API's credentialed CORS
+`http://localhost:5021/api/`. That origin is allowed by the API's credentialed CORS
 policy. Requests carry the guest cookie and, when signed in, the Bearer token.
 
 ## Payment migration in progress
@@ -149,7 +149,7 @@ Remove-Item Env:BUILD_PATH
 
 `CI=false` matches the Docker build's handling of existing lint warnings. The
 isolated output is ignored `client/build`. Without the BUILD_PATH override,
-`client/.env.production` writes to `SourceApi/ReStore.Api/wwwroot`. A plain
+`client/scripts/run-react.cjs` writes to `SourceApi/ReStore.Api/wwwroot`. A plain
 `dotnet build` does not rebuild the checked-in SPA snapshot: use the React dev
 server or rebuild the client to see new frontend code. Docker rebuilds the client
 from source and serves it in the API container.

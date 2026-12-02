@@ -19,6 +19,7 @@ COPY client/package.json client/package-lock.json ./
 RUN npm ci
 
 COPY client/ ./
+COPY SourceApi/ReStore.Api/appsettings.json /SourceApi/ReStore.Api/appsettings.json
 
 # create-react-app's production build (webpack + terser + TS) needs well over
 # Node's default old-space limit, which on a small machine is only a few hundred
@@ -26,9 +27,7 @@ COPY client/ ./
 # memory". 1024 MB is comfortably enough for this app.
 ENV NODE_OPTIONS=--max-old-space-size=1024
 
-# client/.env.production sets BUILD_PATH=../SourceApi/ReStore.Api/wwwroot for
-# the non-Docker workflow. An explicit environment variable wins over a .env
-# file, so the output lands in /client/build where the next stage expects it.
+# The local build writes to wwwroot. Keep Docker output in /client/build.
 # CI=false keeps create-react-app from turning lint warnings into build errors.
 RUN BUILD_PATH=build GENERATE_SOURCEMAP=false CI=false npm run build
 
@@ -67,8 +66,7 @@ WORKDIR /app
 # an external Debian mirror being in sync.
 RUN adduser --system --group --no-create-home --uid 10001 appuser
 
-ENV ASPNETCORE_URLS=http://+:8080 \
-    ASPNETCORE_ENVIRONMENT=Production \
+ENV ASPNETCORE_ENVIRONMENT=Production \
     DOTNET_RUNNING_IN_CONTAINER=true
 
 # API binaries (including a fresh wwwroot-less publish), then the client build

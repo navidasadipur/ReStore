@@ -21,7 +21,7 @@ public sealed class DeploymentAgent(string directory, DeploymentHost? host = nul
         using var config = JsonDocument.Parse(await ComposeAsync(30, "config", "--format", "json"));
         var image = config.RootElement.GetProperty("services").GetProperty("app").GetProperty("image").GetString();
         if (image != ProductionImage)
-            throw new IOException("Set RESTORE_IMAGE=ghcr.io/navidasadipur/restore and RESTORE_TAG=production in .env before using the agent");
+            throw new IOException("Configure the app service to use the production image before using the deployment agent");
 
         Log("Pulling " + ProductionImage);
         // A failed pull exits before any container update.

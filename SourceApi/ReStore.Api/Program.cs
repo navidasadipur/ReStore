@@ -5,6 +5,13 @@ using ReStore.Infrastructure.IoC;
 using ReStore.Infrastructure.Payments;
 
 var builder = WebApplication.CreateBuilder(args);
+if (string.IsNullOrEmpty(builder.Configuration["urls"]))
+{
+    var profile = builder.Configuration["ListenProfile"] ?? "Default";
+    var urls = builder.Configuration[$"ListenUrls:{profile}"]
+        ?? throw new InvalidOperationException($"Missing ListenUrls:{profile}.");
+    builder.WebHost.UseUrls(urls.Split(';', StringSplitOptions.RemoveEmptyEntries));
+}
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddApiServices(builder.Configuration);

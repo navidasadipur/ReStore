@@ -65,7 +65,7 @@ public static class ApiServiceRegistration
             .AddCheck("self", () => HealthCheckResult.Healthy(), tags: ["app"])
             .AddDbContextCheck<StoreContext>("postgresql", tags: ["db"]);
         services.AddCors(options => options.AddDefaultPolicy(policy =>
-            policy.AllowAnyHeader().AllowAnyMethod().AllowCredentials().WithOrigins("http://localhost:3000")));
+            policy.AllowAnyHeader().AllowAnyMethod().AllowCredentials().WithOrigins(configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])));
 
         var tokenKey = configuration["JWTSettings:TokenKey"] ?? throw new InvalidOperationException(
             "JWTSettings:TokenKey is not configured (set the JWTSettings__TokenKey environment variable).");
