@@ -48,9 +48,9 @@ public sealed class ApiShellHost : IAsyncLifetime
         builder.Services.AddDbContext<StoreContext>(options => options.UseSqlite("DataSource=:memory:"));
         builder.Services.AddApiServices(builder.Configuration);
         var chat = new Mock<IMcpChatClient>();
-        chat.Setup(client => client.ChatAsync(new AiAssistantMessage("سلام"), It.IsAny<CancellationToken>()))
+        chat.Setup(client => client.ChatAsync(It.Is<AiAssistantMessage>(m => m.Message == "سلام"), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new McpChatReply("پاسخ دستیار"));
-        chat.Setup(client => client.ChatAsync(new AiAssistantMessage("offline"), It.IsAny<CancellationToken>()))
+        chat.Setup(client => client.ChatAsync(It.Is<AiAssistantMessage>(m => m.Message == "offline"), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new HttpRequestException());
         builder.Services.AddSingleton(chat.Object);
 

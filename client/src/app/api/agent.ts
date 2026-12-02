@@ -1,3 +1,4 @@
+import type { ChatReply, ChatToolContext } from '../../features/aiAssistant/catalogTool';
 import axios, { AxiosError, AxiosRequestConfig, AxiosResponse } from 'axios';
 import { toast } from 'react-toastify';
 import { store } from '../store/configureStore';
@@ -169,8 +170,8 @@ const Payments = {
 };
 
 const AiAssistant = {
-    chat: (message: string, signal: AbortSignal) =>
-        requests.post<{ message: string }>('aiAssistant/chat', { message }, { signal, handleErrorInView: true })
+    chat: (message: string, signal: AbortSignal, context?: ChatToolContext) =>
+        requests.post<ChatReply>('aiAssistant/chat', { message, ...context }, { signal, handleErrorInView: true })
 };
 
 const TestErrors = {
