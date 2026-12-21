@@ -1,15 +1,15 @@
 import { Close, Tune } from '@mui/icons-material';
-import { Alert, Box, Button, CircularProgress, Drawer, IconButton, MenuItem, Pagination, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Drawer, IconButton, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
+import ProductPagination, { ProductPaginationProps } from './ProductPagination';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useId, useRef, useState } from 'react';
-import { MetaData } from '../../app/models/pagination';
 import CatalogFilters from './CatalogFilters';
 import ProductList, { ProductListProps } from './ProductList';
 
 const number = new Intl.NumberFormat('fa-IR');
 
-interface Props {
+interface Props extends ProductPaginationProps {
   query: string;
   sort: string;
   brands: string[];
@@ -17,13 +17,11 @@ interface Props {
   selectedBrands: string[];
   selectedTypes: string[];
   products: ProductListProps;
-  metaData?: MetaData;
   productError: boolean;
   filterStatus: 'loading' | 'ready' | 'error';
   onRetryProducts: () => void;
   onRetryFilters: () => void;
   onSort: (value: string) => void;
-  onPage: (value: number) => void;
   onBrands: (values: string[]) => void;
   onTypes: (values: string[]) => void;
   onClear: () => void;
@@ -71,9 +69,7 @@ export default function CatalogView(props: Props) {
           {props.productError ? <Alert severity="error" action={<Button onClick={props.onRetryProducts}>تلاش دوباره</Button>}>محصولات دریافت نشدند.</Alert>
             : props.products.loading || props.products.products.length ? <ProductList {...props.products} />
               : <Paper variant="outlined" sx={{ p: 3 }}><Typography>محصولی با این شرایط پیدا نشد.</Typography></Paper>}
-          {props.metaData && props.metaData.totalPages > 1 && <Pagination
-            count={props.metaData.totalPages} page={props.metaData.currentPage} onChange={(_, page) => props.onPage(page)}
-            color="primary" aria-label="صفحه‌بندی محصولات" siblingCount={0} boundaryCount={1} />}
+          <ProductPagination metaData={props.metaData} onPage={props.onPage} onPageSize={props.onPageSize} />
         </Stack>
       </Box>
       {!desktop && <Drawer anchor="left" open={filtersOpen} onClose={() => setFiltersOpen(false)}
