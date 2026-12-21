@@ -9,4 +9,4 @@ public interface IMcpChatClient
     Task<McpChatReply> ChatAsync([Body] AiAssistantMessage request, CancellationToken cancellationToken);
 }
 
-public sealed record McpChatReply(string Answer);
+public sealed record McpChatReply(string? Answer, AssistantToolCall? ToolCall = null, string? ConversationId = null);
