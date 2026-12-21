@@ -1,5 +1,9 @@
 # ReStore agent instructions
 
+## Git commits
+
+- Leave changes you create uncommitted unless the user explicitly asks you to commit them.
+
 ## Storefront UI
 
 - Keep new and redesigned presentational components independent of React Router and Redux so they can move to a future Next.js storefront. They must not import `react-router-dom`, `react-redux`, Redux store hooks/slices, or wrappers around those dependencies. Keep API requests and browser session access out of these components as well.
