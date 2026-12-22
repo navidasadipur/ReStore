@@ -1,4 +1,5 @@
-import { createBrowserRouter, Navigate } from "react-router-dom";
+import { createBrowserRouter, Navigate, Outlet, useMatch } from "react-router-dom";
+import useStorefrontLink from "./useStorefrontLink";
 import AboutPage from "../../features/about/AboutPage";
 import Login from "../../features/account/Login";
 import Register from "../../features/account/Register";
@@ -15,6 +16,14 @@ import Orders from "../../features/orders/Orders";
 import CheckoutPage from "../../features/checkout/CheckoutPage";
 import PaymentResultPage from "../../features/checkout/PaymentResultPage";
 import Inventory from "../../features/admin/Inventory";
+import AdminLayout from "../../features/admin/AdminLayout";
+import AdminOrders from "../../features/admin/AdminOrders";
+
+function AdminRoute() {
+    const orders = !!useMatch('/inventory/orders');
+    const onLinkClick = useStorefrontLink();
+    return <AdminLayout orders={orders} onLinkClick={onLinkClick}><Outlet /></AdminLayout>;
+}
 
 export const router = createBrowserRouter([
     {
@@ -27,7 +36,10 @@ export const router = createBrowserRouter([
                 {path: 'orders', element: <Orders />},
             ]},
             {element: <RequireAuth roles={['Admin']} />, children: [
-                {path: 'inventory', element: <Inventory />},
+                {path: 'inventory', element: <AdminRoute />, children: [
+                    {index: true, element: <Inventory />},
+                    {path: 'orders', element: <AdminOrders />},
+                ]},
             ]},
             {path: 'checkout/result', element: <PaymentResultPage />},
             {path: 'catalog', element: <Catalog />},

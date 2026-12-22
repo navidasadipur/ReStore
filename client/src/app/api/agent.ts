@@ -4,7 +4,7 @@ import { toast } from 'react-toastify';
 import { store } from '../store/configureStore';
 import { router } from '../router/Routes';
 import { Basket as BasketModel } from '../models/basket';
-import { Order, ShippingAddress } from '../models/order';
+import { AdminOrder, Order, ShippingAddress, ShippingStatus } from '../models/order';
 import { Product } from '../models/product';
 import { UserSession } from '../models/user';
 import { ApiError, Envelope, getErrorMessages, toApiErrorData, unwrapKey, unwrapNothing, unwrapNullable, unwrapOne, unwrapPage } from './contracts';
@@ -107,6 +107,15 @@ const Catalog = {
 };
 
 const Admin = {
+    orders: (page: number, search: string, status: ShippingStatus | '') => {
+        const params = new URLSearchParams({ 'PagingInfo.PageNumber': String(page), 'PagingInfo.PageRecordCount': '12' });
+        if (search) params.set('fullSearchPhrase', search);
+        if (status) params.set('shippingStatus', status);
+        return read(requests.get<Envelope<AdminOrder[]>>('orders/admin', params, true),
+            envelope => unwrapPage(envelope, page, 12), false);
+    },
+    setShipping: (id: number, status: ShippingStatus) =>
+        read(requests.put<Envelope<unknown>>(`orders/${id}/shipping/${status}`, {}), unwrapNothing, false),
     adjustStock: (id: number, delta: number, version: number) =>
         read(requests.post<Envelope<unknown>>(`products/${id}/stock`, { delta, version },
             { handleErrorInView: true }), unwrapNothing, false),

@@ -14,7 +14,7 @@ import { createStorefrontTheme, rtlCache } from './storefrontTheme';
 import AiAssistantChat from '../../features/aiAssistant/AiAssistantChat';
 
 function App() {
-  const inventory = useMatch('/inventory');
+  const inventory = useMatch('/inventory/*');
   const dispatch = useAppDispatch();
   const [loading, setLoading] = useState(true);
 

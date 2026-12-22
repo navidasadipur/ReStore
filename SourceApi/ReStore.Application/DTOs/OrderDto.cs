@@ -12,6 +12,7 @@ public class OrderDto : BaseDto
     public long SubTotal { get; set; }
     public long DeliveryFee { get; set; }
     public string OrderStatus { get; set; } = string.Empty;
+    public string ShippingStatus { get; set; } = string.Empty;
     public long Total { get; set; }
 
     public static OrderDto FromEntity(OrderEntity order) => new()
@@ -23,6 +24,7 @@ public class OrderDto : BaseDto
         SubTotal = order.SubTotal,
         DeliveryFee = order.DeliveryFee,
         OrderStatus = order.OrderStatus.ToString(),
+        ShippingStatus = order.ShippingStatus.ToString(),
         Total = order.GetTotal(),
         OrderItems = order.OrderItems.Select(item => new OrderItemDto
         {

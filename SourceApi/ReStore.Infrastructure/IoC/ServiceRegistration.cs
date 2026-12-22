@@ -100,6 +100,7 @@ namespace ReStore.Infrastructure.IoC
             services.AddScoped<OrderControls>();
             services.AddScoped<IControls<OrderEntity>>(provider => provider.GetRequiredService<OrderControls>());
             services.AddScoped<IOrderRepository, OrderRepository>();
+            services.AddScoped<IRequestHandler<SetShippingCommand, UpdateReturn>, SetShippingHandler>();
         }
 
         /// <summary>Basket: aggregate access; the buyer identity itself is supplied by the Api project.</summary>

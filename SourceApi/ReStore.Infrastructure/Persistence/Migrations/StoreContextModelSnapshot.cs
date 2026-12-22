@@ -197,6 +197,9 @@ namespace ReStore.Infrastructure.Persistence.Migrations
                     b.Property<int>("OrderStatus")
                         .HasColumnType("integer");
 
+                    b.Property<int>("ShippingStatus")
+                        .HasColumnType("integer");
+
                     b.Property<string>("PaymentIntentId")
                         .HasColumnType("text");
 

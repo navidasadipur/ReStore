@@ -1,6 +1,6 @@
 import { ReactNode, useState } from 'react';
-import { Add, ArchiveOutlined, EditOutlined, Inventory2Outlined, PersonOutline,
-  Search, StorefrontOutlined, Terrain, UnarchiveOutlined } from '@mui/icons-material';
+import { Add, ArchiveOutlined, EditOutlined,
+  Search, UnarchiveOutlined } from '@mui/icons-material';
 import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, IconButton,
   InputAdornment, LinearProgress, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableHead,
   TableRow, TextField, Tooltip, Typography } from '@mui/material';
@@ -48,24 +48,8 @@ export default function InventoryView(props: Props) {
   const action = archived ? 'فعال‌سازی' : 'بایگانی';
   const types = Array.from(new Set([...props.types, filters.type].filter(Boolean)));
 
-  return <Box dir="rtl" sx={{ display: 'grid', gridTemplateColumns: { md: '230px minmax(0, 1fr)' }, minHeight: '100vh', alignContent: { xs: 'start', md: 'stretch' } }}>
-    <Stack component="aside" direction={{ xs: 'row', md: 'column' }} sx={{ bgcolor: 'background.paper',
-      p: 2, gap: 1, alignItems: { xs: 'center', md: 'stretch' }, borderInlineEnd: 1, borderColor: 'divider' }}>
-      <Stack direction="row" alignItems="center" justifyContent="center" dir="ltr" sx={{ py: { md: 3 } }}>
-        <Terrain sx={{ fontSize: 36, color: accent }} />
-        <Typography variant="h5" fontWeight={900}>ReStore</Typography>
-      </Stack>
-      <Stack direction="row" alignItems="center" sx={{ display: { xs: 'none', md: 'flex' }, gap: 1.5,
-        p: 1.5, borderRadius: 1, bgcolor: '#ffeadb', color: '#963700', fontWeight: 700 }}>
-        <Inventory2Outlined /> محصولات
-      </Stack>
-      <Button href="/" color="inherit" startIcon={<StorefrontOutlined />}
-        sx={{ justifyContent: 'start', marginInlineStart: { xs: 'auto', md: 0 } }}>بازگشت به فروشگاه</Button>
-      <Stack direction="row" sx={{ display: { xs: 'none', md: 'flex' }, gap: 1, mt: 'auto', pt: 2, borderTop: 1, borderColor: 'divider' }}>
-        <PersonOutline /> مدیر فروشگاه
-      </Stack>
-    </Stack>
-    <Box sx={{ minWidth: 0, p: { xs: 1.5, sm: 3, lg: 5 } }}>
+  return <>
+    <Box>
       {props.children || <Stack spacing={3}>
         <Stack direction="row" justifyContent="space-between" alignItems="center">
           <Typography variant="h4" component="h1">محصولات</Typography>
@@ -168,5 +152,5 @@ export default function InventoryView(props: Props) {
         }}>{action}</Button>
       </DialogActions>
     </Dialog>
-  </Box>;
+  </>;
 }

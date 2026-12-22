@@ -8,6 +8,8 @@ using ReStore.Domain.Common;
 
 namespace ReStore.Domain.Entities.OrderAggregare
 {
+    public enum ShippingStatus { AwaitingPreparation, Preparing, Shipped }
+
     public class OrderEntity : BaseEntity
     {
         /// <summary>Key is "OrderId", not Id/OrderEntityId, so it needs [Key].</summary>
@@ -22,6 +24,7 @@ namespace ReStore.Domain.Entities.OrderAggregare
         public long SubTotal { get; set; }
         public long DeliveryFee { get; set; }
         public OrderStatus OrderStatus { get; set; } = OrderStatus.Pending;
+        public ShippingStatus ShippingStatus { get; set; }
         public string? PaymentIntentId { get; set; }
         public Guid? CheckoutRequestId { get; set; }
 
