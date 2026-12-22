@@ -1,101 +1,99 @@
-import { Alert, Box, Paper, Typography, Grid, Button } from "@mui/material";
-import { useEffect, useState } from "react";
-import { getFormErrors } from "../../app/api/contracts";
-import { FieldValues, useForm } from "react-hook-form";
-import AppSelectList from "../../app/components/AppSelectList";
-import AppTextInput from "../../app/components/AppTextInput";
-import useProducts from "../../app/hooks/useProducts";
-import { Product } from "../../app/models/product";
-import AppDropzone from "../../app/components/AppDropzone";
-import { yupResolver } from "@hookform/resolvers/yup";
-import { validationSchema } from "./productValidation";
-import agent from "../../app/api/agent";
-import { useAppDispatch } from "../../app/store/configureStore";
-import { setProduct } from "../catalog/catalogSlice";
-import { LoadingButton } from "@mui/lab";
+import { Alert, Box, Button, Paper, Stack, TextField, Typography } from '@mui/material';
+import { UploadFile } from '@mui/icons-material';
+import { LoadingButton } from '@mui/lab';
+import { useEffect, useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import { yupResolver } from '@hookform/resolvers/yup';
+import { getFormErrors } from '../../app/api/contracts';
+import { Product } from '../../app/models/product';
+import { validationSchema } from './productValidation';
+import StorefrontImage from '../catalog/StorefrontImage';
 
-interface Props {
-    product?: Product;
-    cancelEdit: () => void;
+export interface ProductInput {
+  name: string;
+  type: string;
+  brand: string;
+  description: string;
+  price: number;
+  quantityInStock?: number;
+  file?: File;
 }
 
-export default function ProductForm({ product, cancelEdit }: Props) {
-    const { control, reset, handleSubmit, watch, setError, formState: {isDirty, isSubmitting} } = useForm({
-        resolver: yupResolver(validationSchema)
-    });
-    const {brands, types} = useProducts();
-    const watchFile = watch('file', null);
-    const dispatch = useAppDispatch();
-    const [serverError, setServerError] = useState('');
+interface Props {
+  product?: Product;
+  types: string[];
+  brands: string[];
+  onSave: (data: ProductInput) => Promise<void>;
+  cancelEdit: () => void;
+}
 
-    useEffect(() => {
-        if (product && !watchFile && !isDirty) reset(product);
-        return () => {
-            if (watchFile) URL.revokeObjectURL(watchFile.preview)
-        }
-    }, [product, reset, watchFile, isDirty])
+export default function ProductForm({ product, types, brands, onSave, cancelEdit }: Props) {
+  const { register, control, handleSubmit, watch, setError, formState: { errors, isSubmitting } } = useForm<ProductInput>({
+    resolver: yupResolver(validationSchema),
+    context: { editing: !!product, hasImage: !!product?.pictureUrl },
+    defaultValues: product ? {
+      name: product.name, description: product.description, brand: product.brand, type: product.type, price: product.price,
+    } : { quantityInStock: 0 },
+  });
+  const file = watch('file');
+  const [preview, setPreview] = useState('');
+  const [failure, setFailure] = useState('');
 
-    async function handleSubmitData(data: FieldValues) {
-        setServerError('');
-        try {
-            let response: Product;
-            if (product) {
-                response = await agent.Admin.updateProduct(data);
-            } else {
-                response = await agent.Admin.createProduct(data);
-            }
-            dispatch(setProduct(response));
-            cancelEdit();
-        } catch (error) {
-            const failure = getFormErrors(error, ['name', 'brand', 'type', 'price', 'quantityInStock', 'description', 'file']);
-            Object.entries(failure.fieldErrors).forEach(([field, message]) => setError(field, { type: 'server', message }));
-            setServerError(failure.message);
-        }
+  useEffect(() => {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  async function submit(data: ProductInput) {
+    setFailure('');
+    try {
+      await onSave(data);
+    } catch (error) {
+      const result = getFormErrors(error, ['name', 'brand', 'type', 'price', 'quantityInStock', 'description', 'file']);
+      Object.entries(result.fieldErrors).forEach(([key, message]) => setError(key as keyof ProductInput, { message }));
+      setFailure(result.message || 'ذخیره محصول انجام نشد.');
     }
+  }
 
-    return (
-        <Box component={Paper} sx={{ p: 4 }}>
-            <Typography variant="h4" gutterBottom sx={{ mb: 4 }}>
-                Product Details
-            </Typography>
-            <form onSubmit={handleSubmit(handleSubmitData)}>
-                {serverError && <Alert severity="error" sx={{ mb: 2 }}>{serverError}</Alert>}
-                <Grid container spacing={3}>
-                    <Grid item xs={12} sm={12}>
-                        <AppTextInput control={control} name='name' label='Product name' />
-                    </Grid>
-                    <Grid item xs={12} sm={6}>
-                        <AppSelectList control={control} items={brands} name='brand' label='Brand' />
-                    </Grid>
-                    <Grid item xs={12} sm={6}>
-                        <AppSelectList control={control} items={types} name='type' label='Type' />
-                    </Grid>
-                    <Grid item xs={12} sm={6}>
-                        <AppTextInput type='number' control={control} name='price' label='Price (ریال)' />
-                    </Grid>
-                    <Grid item xs={12} sm={6}>
-                        <AppTextInput type='number' control={control} name='quantityInStock' label='Quantity in Stock' />
-                    </Grid>
-                    <Grid item xs={12}>
-                        <AppTextInput control={control} multiline={true} rows={4} name='description' label='Description' />
-                    </Grid>
-                    <Grid item xs={12}>
-                        <Box display='flex' justifyContent='space-between' alignItems='center'>
-                            <AppDropzone control={control} name='file' />
-                            {watchFile ? (
-                                <img src={watchFile.preview} alt="preview" style={{ maxHeight: 200 }} />
-                            ) : (
-                                <img src={product?.pictureUrl} alt={product?.name} style={{ maxHeight: 200 }} />
-                            )}
-                        </Box>
+  function field(key: Exclude<keyof ProductInput, 'file'>) {
+    const { ref, ...input } = register(key);
+    return { ...input, inputRef: ref, error: !!errors[key], helperText: errors[key]?.message };
+  }
 
-                    </Grid>
-                </Grid>
-                <Box display='flex' justifyContent='space-between' sx={{ mt: 3 }}>
-                    <Button onClick={cancelEdit} variant='contained' color='inherit'>Cancel</Button>
-                    <LoadingButton loading={isSubmitting} type='submit' variant='contained' color='success'>Submit</LoadingButton>
-                </Box>
-            </form>
-        </Box>
-    )
+  return <Stack component="form" noValidate onSubmit={handleSubmit(submit)} spacing={3}>
+    <Typography variant="h4" component="h1">{product ? 'ویرایش محصول' : 'افزودن محصول'}</Typography>
+    {failure && <Alert severity="error">{failure}</Alert>}
+    <Paper variant="outlined" sx={{ p: { xs: 2, md: 4 }, display: 'grid', gap: 3, gridTemplateColumns: { sm: '1fr 1fr' } }}>
+      <TextField label="نام محصول" {...field('name')} sx={{ gridColumn: '1 / -1' }} />
+      <TextField label="برند" {...field('brand')} inputProps={{ list: 'brands' }} />
+      <datalist id="brands">{brands.map(value => <option key={value} value={value} />)}</datalist>
+      <TextField label="دسته‌بندی" {...field('type')} inputProps={{ list: 'types' }} />
+      <datalist id="types">{types.map(value => <option key={value} value={value} />)}</datalist>
+      <TextField type="number" label="قیمت (ریال)" {...field('price')} />
+      {product ? <TextField disabled label="موجودی فعلی" value={product.quantityInStock ?? 0} />
+        : <TextField type="number" label="موجودی اولیه" {...field('quantityInStock')} />}
+      <TextField label="توضیحات" {...field('description')} multiline rows={4} sx={{ gridColumn: '1 / -1' }} />
+      <Stack direction="row" gap={2} alignItems="center" sx={{ gridColumn: '1 / -1' }}>
+        <Box width={110}><StorefrontImage src={preview || product?.pictureUrl} ratio="1" alt="پیش‌نمایش محصول" /></Box>
+        <Controller name="file" control={control} render={({ field }) => <Box>
+          <Button component="label" variant="outlined" startIcon={<UploadFile />}>
+            انتخاب تصویر
+            <input hidden type="file" accept="image/*" onChange={event => {
+              const selected = event.target.files?.[0];
+              if (selected) field.onChange(selected);
+            }} />
+          </Button>
+          {errors.file && <Typography color="error">{errors.file.message}</Typography>}
+        </Box>} />
+      </Stack>
+    </Paper>
+    <Stack direction="row" gap={2}>
+      <LoadingButton type="submit" variant="contained" loading={isSubmitting} sx={{ bgcolor: '#bd4806', color: 'white' }}>
+        ذخیره محصول
+      </LoadingButton>
+      <Button disabled={isSubmitting} onClick={cancelEdit}>انصراف</Button>
+    </Stack>
+  </Stack>;
 }

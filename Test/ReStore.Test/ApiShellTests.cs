@@ -57,6 +57,8 @@ public sealed class ApiShellHost : IAsyncLifetime
         // These tests exercise the HTTP shell with a controlled application failure;
         // the actual CQRS handlers and repositories are covered by the slice tests.
         var mediator = new Mock<IMediator>();
+        mediator.Setup(m => m.Send(It.IsAny<DeleteProductCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new DeleteReturn());
         mediator.Setup(m => m.Send(It.IsAny<ProductListQuery>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("Private database diagnostic"));
         builder.Services.AddSingleton(mediator.Object);
@@ -67,9 +69,11 @@ public sealed class ApiShellHost : IAsyncLifetime
         Client = _app.GetTestClient();
     }
 
-    public static string MemberToken()
+    public static string MemberToken() => TokenForRole("Member");
+
+    public static string TokenForRole(string role)
     {
-        var token = new JwtSecurityToken(claims: new[] { new Claim(ClaimTypes.Name, "Alice"), new Claim(ClaimTypes.Role, "Member") },
+        var token = new JwtSecurityToken(claims: new[] { new Claim(ClaimTypes.Name, "Alice"), new Claim(ClaimTypes.Role, role) },
             expires: DateTime.UtcNow.AddMinutes(5), signingCredentials: new SigningCredentials(
                 new SymmetricSecurityKey(Encoding.UTF8.GetBytes(TokenKey)), SecurityAlgorithms.HmacSha512));
         return new JwtSecurityTokenHandler().WriteToken(token);
@@ -152,13 +156,33 @@ public class ApiShellTests(ApiShellHost host) : IClassFixture<ApiShellHost>
     }
 
     [Fact]
-    public async Task Authentication_and_role_denials_keep_401_and_403()
+    public async Task Orders_require_authentication()
     {
         (await host.Client.GetAsync("/api/orders")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/products");
+    }
+
+    [Theory]
+    [InlineData("POST", "/api/products")]
+    [InlineData("PUT", "/api/products")]
+    [InlineData("DELETE", "/api/products/7")]
+    [InlineData("PUT", "/api/products/7/archive")]
+    [InlineData("GET", "/api/products/inventory")]
+    public async Task Product_management_denies_guests_and_members(string method, string path)
+    {
+        using var guest = new HttpRequestMessage(new HttpMethod(method), path);
+        (await host.Client.SendAsync(guest)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        using var request = new HttpRequestMessage(new HttpMethod(method), path);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", ApiShellHost.MemberToken());
         request.Content = new MultipartFormDataContent();
         (await host.Client.SendAsync(request)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Admin_can_reach_product_delete()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Delete, "/api/products/7");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", ApiShellHost.TokenForRole("Admin"));
+        (await host.Client.SendAsync(request)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Theory]

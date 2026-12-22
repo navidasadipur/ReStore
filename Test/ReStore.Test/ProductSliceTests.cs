@@ -89,6 +89,36 @@ public class ProductSliceTests : IClassFixture<SqliteStore>
         };
 
     [Fact]
+    public async Task Archive_hides_a_product_from_the_catalog_and_checkout_until_restored()
+    {
+        var product = _store.SeedProduct(name: "Archived shoe", brand: "ArchiveBrand");
+        var handler = UpdateHandler(new FakeImageStorage());
+        var details = new ProductDetailQueryHandler(Repository(), _store.Mapper, new NoopAppLogger());
+        var query = new ProductListQuery { Brands = product.Brand };
+        var basket = new BasketEntity();
+        basket.AddItem(product, 1);
+        var orders = new OrderControls(new GenericQueryRepositoryBase<ReStore.Domain.Entities.OrderAggregare.OrderEntity>(
+            _store.Context, _store.Mapper));
+
+        foreach (var archived in new[] { true, false })
+        {
+            var result = await handler.Handle(new UpdateProductCommand
+            {
+                Id = product.ProductId, IsArchived = archived, ChangeFields = [nameof(ProductEntity.IsArchived)]
+            }, CancellationToken.None);
+            result.Result.Should().Be(ReturnResult.Success);
+            query.SetInventoryFilters(false, false);
+            (await ListHandler().Handle(query, CancellationToken.None)).TotalCount.Should().Be(archived ? 0 : 1);
+            query.SetInventoryFilters(true, false);
+            (await ListHandler().Handle(query, CancellationToken.None)).TotalCount.Should().Be(archived ? 1 : 0);
+            var detail = await details.Handle(new ProductDetailQuery { Id = product.ProductId }, CancellationToken.None);
+            (detail.Data is null).Should().Be(archived);
+            basket.Items.Single().Product = await _store.Context.Products.AsNoTracking().SingleAsync(p => p.ProductId == product.ProductId);
+            orders.CheckBasket(basket).Result.Should().Be(!archived);
+        }
+    }
+
+    [Fact]
     public async Task List_returns_a_page_and_the_unpaged_total()
     {
         for (var index = 0; index < 3; index++)

@@ -28,6 +28,15 @@ namespace ReStore.Application.Queries
 
         /// <summary>Rows per page; the handler clamps it.</summary>
         public int PageSize { get; set; } = 6;
+
+        public bool ArchivedOnly { get; private set; }
+        public bool OutOfStockOnly { get; private set; }
+
+        public void SetInventoryFilters(bool archived, bool outOfStock)
+        {
+            ArchivedOnly = archived;
+            OutOfStockOnly = outOfStock;
+        }
     }
 
     public class ProductDetailQuery : BaseDetailQuery, IRequest<DtoReturnOne<ProductDetailDto>>

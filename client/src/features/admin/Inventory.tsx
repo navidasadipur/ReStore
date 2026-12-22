@@ -1,108 +1,80 @@
-import { Edit, Delete } from "@mui/icons-material";
-import { LoadingButton } from "@mui/lab";
-import { Alert, Box, Typography, Button, TableContainer, Paper, Table, TableHead, TableRow, TableCell, TableBody } from "@mui/material";
-import AppPagination from "../../app/components/AppPagination";
-import { currencyFormat } from "../../app/util/util";
-import useProducts from "../../app/hooks/useProducts";
-import { useAppDispatch } from "../../app/store/configureStore";
-import { removeProduct, setPageNumber } from "../catalog/catalogSlice";
-import { useState } from "react";
-import ProductForm from "./ProductForm";
-import { Product } from "../../app/models/product";
-import agent from "../../app/api/agent";
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, Box } from '@mui/material';
+import agent from '../../app/api/agent';
+import { buildCatalogParams } from '../../app/api/catalogParams';
+import useStorefrontQuery from '../../app/hooks/useStorefrontQuery';
+import { Product } from '../../app/models/product';
+import InventoryView from './InventoryView';
+import ProductForm, { ProductInput } from './ProductForm';
 
 export default function Inventory() {
-    const {products, metaData, error, retry} = useProducts();
-    const dispatch = useAppDispatch();
-    const [editMode, setEditMode] = useState(false);
-    const [selectedProduct, setSelectedProduct] = useState<Product | undefined>(undefined);
-    const [loading, setLoading] = useState(false);
-    const [target, setTarget] = useState(0);
-    const [editingId, setEditingId] = useState<number | null>(null);
+  const [filters, setFilters] = useState({ search: '', type: '', status: 'active', page: 1, size: 12 });
+  const [editing, setEditing] = useState<Product | null | undefined>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const load = useCallback(() => {
+    const params = buildCatalogParams({
+      pageNumber: filters.page, pageSize: filters.size, orderBy: 'name',
+      searchTerm: filters.search, types: filters.type ? [filters.type] : [], brands: [],
+    });
+    params.set('archived', String(filters.status === 'archived'));
+    params.set('outOfStock', String(filters.status === 'empty'));
+    return agent.Admin.inventory(params);
+  }, [filters]);
+  const inventory = useStorefrontQuery(load);
+  const categories = useStorefrontQuery(useCallback(() => agent.Catalog.fetchFilters(true), []));
+  const page = inventory.result.status === 'ready' ? inventory.result.data : undefined;
+  const options = categories.result.status === 'ready' ? categories.result.data : undefined;
 
-    async function handleSelectProduct(product: Product) {
-        setEditingId(product.id);
-        try {
-            setSelectedProduct(await agent.Catalog.details(product.id));
-            setEditMode(true);
-        } catch (error) { console.log(error); }
-        finally { setEditingId(null); }
+  useEffect(() => {
+    if (page && filters.page > page.metaData.totalPages)
+      setFilters(current => ({ ...current, page: page.metaData.totalPages }));
+  }, [page, filters.page]);
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      await action();
+    } catch {
+      setError('عملیات انجام نشد. دوباره تلاش کنید.');
+    } finally {
+      setBusy(false);
     }
+  }
 
-    function handleDeleteProduct(id: number) {
-        setLoading(true);
-        setTarget(id);
-        agent.Admin.deleteProduct(id)
-            .then(() => dispatch(removeProduct(id)))
-            .catch(error => console.log(error))
-            .finally(() => setLoading(false));
-    }
+  async function save(data: ProductInput) {
+    if (editing) await agent.Admin.updateProduct({ ...data, id: editing.id });
+    else await agent.Admin.createProduct(data);
+    setEditing(undefined);
+    setNotice(editing ? 'تغییرات محصول ذخیره شد.' : 'محصول اضافه شد.');
+    inventory.retry();
+    categories.retry();
+  }
 
-    function cancleEdit() {
-        if (selectedProduct) setSelectedProduct(undefined);
-        setEditMode(false);
-    }
-
-    if (editMode) return <ProductForm product={selectedProduct} cancelEdit={cancleEdit} />
-    if (error) return <Alert severity="error" action={<Button onClick={retry}>Retry</Button>}>{error}</Alert>;
-
-    return (
-        <>
-            <Box display='flex' justifyContent='space-between'>
-                <Typography sx={{ p: 2 }} variant='h4'>Inventory</Typography>
-                { <Button onClick={() => setEditMode(true)} sx={{ m: 2 }} size='large' variant='contained'>Create</Button> }
-            </Box>
-            <TableContainer component={Paper}>
-                <Table sx={{ minWidth: 650 }} aria-label="simple table">
-                    <TableHead>
-                        <TableRow>
-                            <TableCell>#</TableCell>
-                            <TableCell align="left">Product</TableCell>
-                            <TableCell align="right">Price</TableCell>
-                            <TableCell align="center">Type</TableCell>
-                            <TableCell align="center">Brand</TableCell>
-                            <TableCell align="center">Quantity</TableCell>
-                            <TableCell align="right"></TableCell>
-                        </TableRow>
-                    </TableHead>
-                    <TableBody>
-                        {products.map((product) => (
-                            <TableRow
-                                key={product.id}
-                                sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
-                            >
-                                <TableCell component="th" scope="row">
-                                    {product.id}
-                                </TableCell>
-                                <TableCell align="left">
-                                    <Box display='flex' alignItems='center'>
-                                        <img src={product.pictureUrl} alt={product.name} style={{ height: 50, marginRight: 20 }} />
-                                        <span>{product.name}</span>
-                                    </Box>
-                                </TableCell>
-                                <TableCell align="right">{currencyFormat(product.price)}</TableCell>
-                                <TableCell align="center">{product.type}</TableCell>
-                                <TableCell align="center">{product.brand}</TableCell>
-                                <TableCell align="center">{product.quantityInStock}</TableCell>
-                                <TableCell align="right">
-                                     <LoadingButton loading={editingId === product.id} disabled={editingId !== null} onClick={() => handleSelectProduct(product)} startIcon={<Edit />} />
-                                     <LoadingButton 
-                                         loading={loading && target === product.id} 
-                                         onClick={() => handleDeleteProduct(product.id)} 
-                                         startIcon={<Delete />} color='error' /> 
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            </TableContainer>
-            {metaData && 
-                <Box sx={{pt: 2}}>
-                    <AppPagination 
-                        metaData={metaData} 
-                        onPageChange={(page: number) => dispatch(setPageNumber({pageNumber: page}))} />
-                </Box>    
-            }
-        </>
-    )
+  return <InventoryView filters={filters} types={options?.types ?? []} page={page}
+    busy={busy} error={error} notice={notice}
+    failed={inventory.result.status === 'error'} onRetry={inventory.retry}
+    onFilter={changes => {
+      setFilters(current => ({ ...current, page: 1, ...changes }));
+      setNotice('');
+      setError('');
+    }}
+    onCreate={() => setEditing(null)}
+    onEdit={id => run(async () => setEditing(await agent.Catalog.details(id)))}
+    onArchive={id => run(async () => {
+      const archive = filters.status !== 'archived';
+      await agent.Admin.setArchived(id, archive);
+      setNotice(archive ? 'محصول بایگانی شد.' : 'محصول دوباره فعال شد.');
+      inventory.retry();
+      categories.retry();
+    })}>
+    {editing !== undefined && <Box>
+      {categories.result.status === 'error' && <Alert severity="warning">پیشنهادهای دسته و برند در دسترس نیستند.</Alert>}
+      <ProductForm product={editing ?? undefined} brands={options?.brands ?? []} types={options?.types ?? []}
+        onSave={save} cancelEdit={() => setEditing(undefined)} />
+    </Box>}
+  </InventoryView>;
 }

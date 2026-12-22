@@ -58,10 +58,13 @@ namespace ReStore.Application.Handlers.QueryHandlers
             var brands = SplitList(query.Brands);
             var types = SplitList(query.Types);
 
-            Expression<Func<ProductEntity, bool>>? criteria = null;
+            Expression<Func<ProductEntity, bool>>? criteria = product => product.IsArchived == query.ArchivedOnly;
+
+            if (query.OutOfStockOnly)
+                criteria = criteria.And(product => product.QuantityInStock == 0);
 
             if (brands.Count > 0)
-                criteria = product => brands.Contains(product.Brand.ToLower());
+                criteria = criteria.And(product => brands.Contains(product.Brand.ToLower()));
 
             if (types.Count > 0)
                 criteria = criteria.And(product => types.Contains(product.Type.ToLower()));
@@ -91,7 +94,8 @@ namespace ReStore.Application.Handlers.QueryHandlers
                     "price" => new Common.OrderInfo { ColumnName = nameof(ProductEntity.Price), Ascending = true },
                     "priceDesc" => new Common.OrderInfo { ColumnName = nameof(ProductEntity.Price), Ascending = false },
                     _ => new Common.OrderInfo { ColumnName = nameof(ProductEntity.Name), Ascending = true }
-                }
+                },
+                new Common.OrderInfo { ColumnName = nameof(ProductEntity.ProductId), Ascending = true }
             };
 
         private static List<string> SplitList(string? csv)
@@ -114,6 +118,9 @@ namespace ReStore.Application.Handlers.QueryHandlers
             : base(repository, mapper, logger)
         {
         }
+
+        protected override Task<Expression<Func<ProductEntity, bool>>?> GetAdditionalCriteria(ProductDetailQuery query)
+            => Task.FromResult<Expression<Func<ProductEntity, bool>>?>(product => !product.IsArchived);
 
         protected override Expression<Func<ProductEntity, object>> SelectExpr => product => new
         {

@@ -39,6 +39,7 @@ namespace ReStore.Application.Commands
         public string? Brand { get; set; }
 
         public int? QuantityInStock { get; set; }
+        public bool IsArchived { get; set; }
     }
 
     public class DeleteProductCommand : BaseDeleteCommand, IRequest<DeleteReturn>

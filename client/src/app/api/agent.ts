@@ -107,6 +107,11 @@ const Catalog = {
 };
 
 const Admin = {
+    inventory: (params: URLSearchParams) =>
+        read(requests.get<Envelope<Product[]>>('products/inventory', params, true),
+            envelope => unwrapPage(envelope, Number(params.get('pageNumber')), Number(params.get('pageSize'))), false),
+    setArchived: (id: number, archived: boolean) =>
+        read(requests.put<Envelope<unknown>>(`products/${id}/archive`, { archived }), unwrapNothing, false),
     createProduct: async (product: any): Promise<Product> => {
         const id = await read(requests.postForm<Envelope<unknown>>('products', createFormData(product)), unwrapKey, false);
         return Catalog.details(id);
