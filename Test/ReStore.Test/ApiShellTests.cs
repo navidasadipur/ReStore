@@ -166,6 +166,7 @@ public class ApiShellTests(ApiShellHost host) : IClassFixture<ApiShellHost>
     [InlineData("PUT", "/api/products")]
     [InlineData("DELETE", "/api/products/7")]
     [InlineData("PUT", "/api/products/7/archive")]
+    [InlineData("POST", "/api/products/7/stock")]
     [InlineData("GET", "/api/products/inventory")]
     public async Task Product_management_denies_guests_and_members(string method, string path)
     {

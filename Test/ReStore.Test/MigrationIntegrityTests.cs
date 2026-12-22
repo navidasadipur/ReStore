@@ -36,7 +36,8 @@ public class MigrationIntegrityTests
         "20261102090000_UseIranianRialCatalog",
         "20261115090000_AddPaymentAttempts",
         "20261115091000_AddPendingCheckoutRequest",
-        "20261221090000_AddProductArchive"
+        "20261221090000_AddProductArchive",
+        "20261221091000_AddStockVersion"
     ];
 
     private static Type[] MigrationTypes => typeof(StoreContext).Assembly.GetTypes()

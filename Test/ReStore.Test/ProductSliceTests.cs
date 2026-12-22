@@ -89,6 +89,32 @@ public class ProductSliceTests : IClassFixture<SqliteStore>
         };
 
     [Fact]
+    public async Task Stock_changes_reject_replays_stale_previews_and_invalid_quantities()
+    {
+        var product = _store.SeedProduct(brand: "StockTest");
+        var handler = new AdjustStockHandler(_store.Context);
+        async Task Change(int delta, long version, bool success)
+        {
+            var result = await handler.Handle(new AdjustStockCommand(product.ProductId, delta, version), CancellationToken.None);
+            (result.Result == ReturnResult.Success).Should().Be(success);
+        }
+
+        await Change(-2, 0, true);
+        await Change(-3, 1, true);
+        await Change(-3, 1, false);
+        await Change(-6, 2, false);
+        await Change(196, 2, false);
+        await Change(0, 2, false);
+        var list = await ListHandler().Handle(new ProductListQuery { Brands = product.Brand }, CancellationToken.None);
+        list.Data.Single().QuantityInStock.Should().Be(5);
+        list.Data.Single().StockVersion.Should().Be(2);
+        await Change(3, 2, true);
+        await Change(-3, 1, false);
+        (await _store.Context.Products.SingleAsync(p => p.ProductId == product.ProductId)).QuantityInStock.Should().Be(8);
+        _store.Context.ChangeTracker.Clear();
+    }
+
+    [Fact]
     public async Task Archive_hides_a_product_from_the_catalog_and_checkout_until_restored()
     {
         var product = _store.SeedProduct(name: "Archived shoe", brand: "ArchiveBrand");

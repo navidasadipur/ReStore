@@ -1,6 +1,8 @@
 using System;
 using Mapster;
 using MapsterMapper;
+using MediatR;
+using ReStore.Application.Commands;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -109,6 +111,7 @@ namespace ReStore.Infrastructure.IoC
         {
             services.AddScoped<IControls<ProductEntity>, ProductControls>();
             services.AddScoped<IProductQueryRepository, ProductQueryRepository>();
+            services.AddScoped<IRequestHandler<AdjustStockCommand, UpdateReturn>, AdjustStockHandler>();
             services.AddScoped<IImageStorage, CloudinaryImageStorage>();
         }
 

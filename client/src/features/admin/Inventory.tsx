@@ -64,6 +64,16 @@ export default function Inventory() {
     }}
     onCreate={() => setEditing(null)}
     onEdit={id => run(async () => setEditing(await agent.Catalog.details(id)))}
+    onStock={(id, delta, version) => run(async () => {
+      try {
+        await agent.Admin.adjustStock(id, delta, version);
+        setNotice('موجودی محصول به‌روز شد.');
+      } catch {
+        setError('ثبت تغییر تأیید نشد. موجودی را دوباره بررسی کنید. تعداد سفارش‌های در حال پرداخت تا ۳۰ دقیقه از کاهش دستی محفوظ است.');
+      } finally {
+        inventory.retry();
+      }
+    })}
     onArchive={id => run(async () => {
       const archive = filters.status !== 'archived';
       await agent.Admin.setArchived(id, archive);

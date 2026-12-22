@@ -291,6 +291,9 @@ namespace ReStore.Infrastructure.Persistence.Migrations
                     b.Property<int>("QuantityInStock")
                         .HasColumnType("integer");
 
+                    b.Property<long>("StockVersion")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasColumnType("text");

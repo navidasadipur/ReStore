@@ -4,16 +4,34 @@ import agent from '../../app/api/agent';
 
 jest.mock('../../app/api/agent', () => ({ __esModule: true, default: {
   Catalog: { details: jest.fn(), fetchFilters: jest.fn() },
-  Admin: { inventory: jest.fn(), setArchived: jest.fn(), updateProduct: jest.fn(), createProduct: jest.fn() },
+  Admin: { inventory: jest.fn(), setArchived: jest.fn(), adjustStock: jest.fn(), updateProduct: jest.fn(), createProduct: jest.fn() },
 } }));
 
-const product = { id: 7, name: 'کفش', price: 300, brand: 'Brand', type: 'Shoes', quantityInStock: 10, pictureUrl: '/shoe.png' };
+const product = { id: 7, name: 'کفش', price: 300, brand: 'Brand', type: 'Shoes', quantityInStock: 10, stockVersion: 4, pictureUrl: '/shoe.png' };
 
 beforeEach(() => {
   jest.mocked(agent.Catalog.fetchFilters).mockResolvedValue({ brands: ['Brand'], types: ['Shoes'] });
   jest.mocked(agent.Admin.inventory).mockResolvedValue({
     items: [product], metaData: { currentPage: 1, totalPages: 1, totalCount: 1, pageSize: 12 },
   });
+});
+
+test('stock dialog previews both directions and blocks a negative balance', async () => {
+  render(<Inventory />);
+  fireEvent.click(await screen.findByText('تغییر موجودی'));
+  const dialog = within(screen.getByRole('dialog'));
+  const amount = dialog.getByLabelText('مقدار تغییر');
+  fireEvent.change(amount, { target: { value: '۳' } });
+  expect(dialog.getByText('موجودی جدید: ۱۳ عدد')).toBeInTheDocument();
+  fireEvent.click(dialog.getByText('کاهش'));
+  fireEvent.change(amount, { target: { value: '11' } });
+  expect(dialog.getByText('ثبت تغییرات')).toBeDisabled();
+  fireEvent.change(amount, { target: { value: '3' } });
+  expect(dialog.getByText('موجودی جدید: ۷ عدد')).toBeInTheDocument();
+  fireEvent.click(dialog.getByText('ثبت تغییرات'));
+  expect(agent.Admin.adjustStock).toHaveBeenCalledWith(7, -3, 4);
+  expect(await screen.findByText('موجودی محصول به‌روز شد.')).toBeInTheDocument();
+  expect(agent.Admin.inventory).toHaveBeenCalledTimes(2);
 });
 
 test('edit loads details and saves the price without overwriting stock', async () => {

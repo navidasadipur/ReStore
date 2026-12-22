@@ -9,6 +9,7 @@ import { Product } from '../../app/models/product';
 import { categoryDisplay } from '../catalog/categoryLabels';
 import ProductPagination from '../catalog/ProductPagination';
 import StorefrontImage from '../catalog/StorefrontImage';
+import StockDialog from './StockDialog';
 
 interface Filters {
   search: string;
@@ -31,6 +32,7 @@ interface Props {
   onFilter: (changes: Partial<Filters>) => void;
   onCreate: () => void;
   onEdit: (id: number) => void;
+  onStock: (id: number, delta: number, version: number) => Promise<void>;
   onArchive: (id: number) => void;
 }
 
@@ -40,6 +42,7 @@ const accent = '#bd4806';
 export default function InventoryView(props: Props) {
   const { filters, page, onFilter, busy } = props;
   const [target, setTarget] = useState<Product>();
+  const [stockTarget, setStockTarget] = useState<Product>();
   const [search, setSearch] = useState(filters.search);
   const archived = filters.status === 'archived';
   const action = archived ? 'فعال‌سازی' : 'بایگانی';
@@ -133,6 +136,8 @@ export default function InventoryView(props: Props) {
                     <TableCell><Chip size="small" label={archived ? 'بایگانی' : empty ? 'ناموجود' : 'فعال'}
                       sx={archived ? {} : { bgcolor: empty ? '#ffeadb' : '#ddf4df', color: empty ? '#963700' : '#176133' }} /></TableCell>
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                      {!archived && <Button size="small" variant="outlined" disabled={busy || product.stockVersion == null}
+                        onClick={() => setStockTarget(product)}>تغییر موجودی</Button>}
                       {!archived && <Tooltip title="ویرایش"><IconButton disabled={busy} aria-label={'ویرایش ' + product.name}
                         onClick={() => props.onEdit(product.id)}><EditOutlined /></IconButton></Tooltip>}
                       <Tooltip title={action}><IconButton disabled={busy} aria-label={action + ' ' + product.name}
@@ -146,6 +151,12 @@ export default function InventoryView(props: Props) {
           </Box>}
       </Stack>}
     </Box>
+    {stockTarget && <StockDialog product={stockTarget} busy={busy} onClose={() => setStockTarget(undefined)}
+      onSubmit={async delta => {
+        if (stockTarget.stockVersion == null) return;
+        await props.onStock(stockTarget.id, delta, stockTarget.stockVersion);
+        setStockTarget(undefined);
+      }} />}
     <Dialog open={!!target} onClose={() => setTarget(undefined)} aria-labelledby="archive-title">
       <DialogTitle id="archive-title">{action} محصول</DialogTitle>
       <DialogContent>«{target?.name}» {archived ? 'دوباره در فروشگاه نمایش داده شود؟' : 'از فروشگاه پنهان شود؟ سفارش‌های قبلی حفظ می‌شوند.'}</DialogContent>

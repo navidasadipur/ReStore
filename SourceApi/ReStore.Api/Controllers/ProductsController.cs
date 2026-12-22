@@ -63,6 +63,12 @@ namespace ReStore.Api.Controllers
 
         public record ArchiveRequest(bool Archived);
 
+        public record StockRequest(int Delta, long Version);
+
+        [HttpPost("{id:int}/stock")]
+        public Task<UpdateReturn> AdjustStock(int id, [FromBody] StockRequest request, CancellationToken cancellationToken)
+            => _mediator.Send(new AdjustStockCommand(id, request.Delta, request.Version), cancellationToken);
+
         [HttpPut("{id:int}/archive")]
         public Task<UpdateReturn> SetArchived(int id, [FromBody] ArchiveRequest request, CancellationToken cancellationToken)
             => _mediator.Send(new UpdateProductCommand

@@ -147,7 +147,10 @@ public sealed class ZarinpalPaymentService(HttpClient client, ZarinpalSettings s
             return;
 
         foreach (var product in products)
+        {
             product.QuantityInStock -= quantities[product.ProductId];
+            product.StockVersion++;
+        }
     }
 
     private static bool IsSandboxAuthority(string? authority)

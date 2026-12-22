@@ -107,6 +107,9 @@ const Catalog = {
 };
 
 const Admin = {
+    adjustStock: (id: number, delta: number, version: number) =>
+        read(requests.post<Envelope<unknown>>(`products/${id}/stock`, { delta, version },
+            { handleErrorInView: true }), unwrapNothing, false),
     inventory: (params: URLSearchParams) =>
         read(requests.get<Envelope<Product[]>>('products/inventory', params, true),
             envelope => unwrapPage(envelope, Number(params.get('pageNumber')), Number(params.get('pageSize'))), false),

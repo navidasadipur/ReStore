@@ -37,7 +37,8 @@ namespace ReStore.Application.Handlers.QueryHandlers
             product.PictureUrl,
             product.Brand,
             product.Type,
-            product.QuantityInStock
+            product.QuantityInStock,
+            product.StockVersion
         };
 
         /// <summary>
