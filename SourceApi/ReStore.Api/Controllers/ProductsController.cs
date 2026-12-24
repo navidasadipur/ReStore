@@ -23,6 +23,7 @@ namespace ReStore.Api.Controllers
     /// Result=Failed with a message, not a status code.
     /// </summary>
     [EnvelopeResponse]
+    [Authorize(Roles = "Admin")]
     public class ProductsController : BaseApiController
     {
         /// <summary>
@@ -36,14 +37,14 @@ namespace ReStore.Api.Controllers
             nameof(ProductEntity.Description),
             nameof(ProductEntity.Price),
             nameof(ProductEntity.Type),
-            nameof(ProductEntity.Brand),
-            nameof(ProductEntity.QuantityInStock)
+            nameof(ProductEntity.Brand)
         ];
 
         private readonly IMediator _mediator;
 
         public ProductsController(IMediator mediator) => _mediator = mediator;
 
+        [AllowAnonymous]
         [HttpGet]
         public async Task<PaginatedResponseListDto<ProductListDto>> GetProducts(
             [FromQuery] ProductListQuery query,
@@ -52,12 +53,39 @@ namespace ReStore.Api.Controllers
             return await _mediator.Send(query, cancellationToken);
         }
 
+        [HttpGet("inventory")]
+        public Task<PaginatedResponseListDto<ProductListDto>> Inventory(
+            [FromQuery] ProductListQuery query, bool archived, bool outOfStock, CancellationToken cancellationToken)
+        {
+            query.SetInventoryFilters(archived, outOfStock);
+            return _mediator.Send(query, cancellationToken);
+        }
+
+        public record ArchiveRequest(bool Archived);
+
+        public record StockRequest(int Delta, long Version);
+
+        [HttpPost("{id:int}/stock")]
+        public Task<UpdateReturn> AdjustStock(int id, [FromBody] StockRequest request, CancellationToken cancellationToken)
+            => _mediator.Send(new AdjustStockCommand(id, request.Delta, request.Version), cancellationToken);
+
+        [HttpPut("{id:int}/archive")]
+        public Task<UpdateReturn> SetArchived(int id, [FromBody] ArchiveRequest request, CancellationToken cancellationToken)
+            => _mediator.Send(new UpdateProductCommand
+            {
+                Id = id,
+                IsArchived = request.Archived,
+                ChangeFields = [nameof(ProductEntity.IsArchived)]
+            }, cancellationToken);
+
+        [AllowAnonymous]
         [HttpGet("{id:int}", Name = "GetProduct")]
         public async Task<DtoReturnOne<ProductDetailDto>> GetProduct(
             [FromRoute] ProductDetailQuery query,
             CancellationToken cancellationToken)
             => await _mediator.Send(query, cancellationToken);
 
+        [AllowAnonymous]
         [HttpGet("filters")]
         public async Task<DtoReturnOne<ProductFilterDto>> GetFilters(CancellationToken cancellationToken)
             => await _mediator.Send(new ProductFiltersQuery(), cancellationToken);
@@ -69,7 +97,6 @@ namespace ReStore.Api.Controllers
         /// ASP.NET Core (plan §7.6). The DTO is the adapter that keeps IFormFile on this
         /// side of the boundary.
         /// </summary>
-        [Authorize(Roles = "Admin")]
         [HttpPost]
         public async Task<InsertReturn> CreateProduct(
             [FromForm] CreateProductDto productDto,
@@ -80,7 +107,6 @@ namespace ReStore.Api.Controllers
         }
 
         /// <summary>Same file boundary as <see cref="CreateProduct"/>.</summary>
-        [Authorize(Roles = "Admin")]
         [HttpPut]
         public async Task<UpdateReturn> UpdateProduct(
             [FromForm] UpdateProductDto productDto,
@@ -90,7 +116,6 @@ namespace ReStore.Api.Controllers
             return await _mediator.Send(command, cancellationToken);
         }
 
-        [Authorize(Roles = "Admin")]
         [HttpDelete("{id:int}")]
         public async Task<DeleteReturn> DeleteProduct(
             [FromRoute] DeleteProductCommand command,

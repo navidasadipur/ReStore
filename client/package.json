@@ -38,8 +38,8 @@
     "yup": "^1.1.1"
   },
   "scripts": {
-    "start": "react-scripts start",
-    "build": "react-scripts build",
+    "start": "node scripts/run-react.cjs start",
+    "build": "node scripts/run-react.cjs build",
     "test": "react-scripts test",
     "eject": "react-scripts eject"
   },

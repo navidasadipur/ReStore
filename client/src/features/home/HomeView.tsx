@@ -2,7 +2,10 @@ import { ArrowBack, CategoryOutlined } from '@mui/icons-material';
 import { Alert, Box, Button, Link, Paper, Skeleton, Stack, Typography } from '@mui/material';
 import ProductList, { ProductListProps } from '../catalog/ProductList';
 
+import ProductPagination, { ProductPaginationProps } from '../catalog/ProductPagination';
+
 interface Props {
+  pagination: ProductPaginationProps;
   categories: { label: string; image?: string; href: string }[];
   categoryStatus: 'loading' | 'ready' | 'error';
   products: ProductListProps;
@@ -12,7 +15,7 @@ interface Props {
   onRetryProducts: () => void;
 }
 
-export default function HomeView({ categories, categoryStatus, products, productsFailed, catalogHref, onRetryCategories, onRetryProducts }: Props) {
+export default function HomeView({ categories, categoryStatus, products, productsFailed, catalogHref, onRetryCategories, onRetryProducts, pagination }: Props) {
   const { onLinkClick } = products;
   return (
     <Stack spacing={{ xs: 2, md: 3 }}>
@@ -51,6 +54,7 @@ export default function HomeView({ categories, categoryStatus, products, product
         {productsFailed ? <Alert severity="error" action={<Button onClick={onRetryProducts}>تلاش دوباره</Button>}>محصولات دریافت نشدند.</Alert>
           : products.loading || products.products.length ? <ProductList {...products} />
             : <Typography color="text.secondary">فعلاً محصولی برای نمایش وجود ندارد.</Typography>}
+        <ProductPagination {...pagination} />
       </Paper>
     </Stack>
   );

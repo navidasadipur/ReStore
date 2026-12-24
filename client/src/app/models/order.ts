@@ -1,3 +1,8 @@
+export type ShippingStatus = 'AwaitingPreparation' | 'Preparing' | 'Shipped';
+export interface AdminOrder extends Order {
+    shippingStatus: ShippingStatus;
+}
+
 export interface Order {
     id: number;
     buyerId: string;

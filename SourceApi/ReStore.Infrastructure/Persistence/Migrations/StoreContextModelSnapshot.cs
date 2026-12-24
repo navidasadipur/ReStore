@@ -197,6 +197,9 @@ namespace ReStore.Infrastructure.Persistence.Migrations
                     b.Property<int>("OrderStatus")
                         .HasColumnType("integer");
 
+                    b.Property<int>("ShippingStatus")
+                        .HasColumnType("integer");
+
                     b.Property<string>("PaymentIntentId")
                         .HasColumnType("text");
 
@@ -267,6 +270,9 @@ namespace ReStore.Infrastructure.Persistence.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ProductId"));
 
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Brand")
                         .IsRequired()
                         .HasColumnType("text");
@@ -287,6 +293,9 @@ namespace ReStore.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("QuantityInStock")
                         .HasColumnType("integer");
+
+                    b.Property<long>("StockVersion")
+                        .HasColumnType("bigint");
 
                     b.Property<string>("Type")
                         .IsRequired()

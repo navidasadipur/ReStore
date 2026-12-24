@@ -97,3 +97,7 @@ filtered URLs. Review price and inventory freshness and the hosting impact befor
 selecting a rendering strategy. The view boundary in this plan lets these pages
 reuse the UI while changing the routing and data layer. This phase requires no
 Next.js or Vite migration, search-engine metadata rollout, or API redesign.
+
+## Planned storefront pagination
+
+The [pagination plan](storefront-pagination-plan.md) records the home and category requirements, desktop and mobile sketches, and implementation steps.

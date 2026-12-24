@@ -46,6 +46,7 @@ export default function Catalog() {
     products={{ ...productActions, products: page?.items ?? [], loading: products.result.status === 'loading' }}
     metaData={page?.metaData} productError={products.result.status === 'error'} filterStatus={filters.result.status}
     onRetryProducts={products.retry} onRetryFilters={filters.retry} onPage={setPage}
+    onPageSize={size => updateFilters(next => next.set('pageSize', String(size)))}
     onSort={value => updateFilters(next => next.set('sort', value))}
     onBrands={values => setFilter('brand', values)} onTypes={values => setFilter('type', values)}
     onClear={() => updateFilters(next => { next.delete('brand'); next.delete('type'); })} />;

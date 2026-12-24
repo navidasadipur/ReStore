@@ -15,7 +15,7 @@ internal static class OrderReads
     internal static readonly Expression<Func<OrderEntity, object>> Select = order => new
     {
         order.OrderId, order.BuyerId, order.ShippingAddress, order.OrderDate,
-        order.OrderItems, order.SubTotal, order.DeliveryFee, order.OrderStatus
+        order.OrderItems, order.SubTotal, order.DeliveryFee, order.OrderStatus, order.ShippingStatus
     };
 
     internal static DomainResponse? CheckBuyer(IBuyerIdentity buyer)
@@ -24,6 +24,32 @@ internal static class OrderReads
 
     internal static Task<List<OrderDto>> Map(List<OrderEntity> orders)
         => Task.FromResult(orders.Select(OrderDto.FromEntity).ToList());
+}
+
+public sealed class AdminOrderQueryHandler(
+    IGenericQueryRepositoryBase<OrderEntity> repository, IMapperCustome mapper, IAppLogger logger)
+    : BaseQueryHandler<OrderEntity, AdminOrderQuery, PaginatedResponseListDto<OrderDto>, OrderDto>(repository, mapper, logger)
+{
+    protected override Expression<Func<OrderEntity, object>> SelectExpr => OrderReads.Select;
+
+    protected override Expression<Func<OrderEntity, bool>> FullSearchExpr(AdminOrderQuery query)
+    {
+        var term = query.FullSearchPhrase!.Trim().ToLowerInvariant();
+        if (int.TryParse(term, out var number)) return order => order.OrderId == number;
+        return order => order.ShippingAddress.FullName.ToLower().Contains(term);
+    }
+
+    protected override Task<Expression<Func<OrderEntity, bool>>?> GetAdditionalCriteria(AdminOrderQuery query)
+        => Task.FromResult<Expression<Func<OrderEntity, bool>>?>(query.ShippingStatus is { } status
+            ? order => order.ShippingStatus == status : null);
+
+    protected override IReadOnlyCollection<Common.OrderInfo> GetOrdering(AdminOrderQuery query) =>
+    [
+        new() { ColumnName = nameof(OrderEntity.OrderDate), Ascending = false },
+        new() { ColumnName = nameof(OrderEntity.OrderId), Ascending = false }
+    ];
+
+    protected override Task<List<OrderDto>> MapDto(List<OrderEntity> data, AdminOrderQuery query) => OrderReads.Map(data);
 }
 
 public class OrderListQueryHandler(

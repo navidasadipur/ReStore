@@ -3,6 +3,8 @@ using ReStore.Application.Common;
 
 namespace ReStore.Application.Commands
 {
+    public record AdjustStockCommand(int ProductId, int Delta, long Version) : IRequest<UpdateReturn>;
+
     /// <summary>
     /// Creates a product, optionally with an image. The price/stock bounds are enforced
     /// by ProductControls, not here — a command is data, the control is the rule.
@@ -39,6 +41,7 @@ namespace ReStore.Application.Commands
         public string? Brand { get; set; }
 
         public int? QuantityInStock { get; set; }
+        public bool IsArchived { get; set; }
     }
 
     public class DeleteProductCommand : BaseDeleteCommand, IRequest<DeleteReturn>

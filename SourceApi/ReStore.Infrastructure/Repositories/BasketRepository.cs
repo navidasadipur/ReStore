@@ -52,7 +52,7 @@ namespace ReStore.Infrastructure.Repositories
             try
             {
                 var product = await _context.Products
-                    .SingleOrDefaultAsync(product => product.ProductId == productId, cancellationToken);
+                    .SingleOrDefaultAsync(product => product.ProductId == productId && !product.IsArchived, cancellationToken);
 
                 if (product is null)
                     return new DomainResponse($"No product with id {productId} was found.");

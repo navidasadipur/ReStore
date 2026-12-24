@@ -16,7 +16,7 @@ public class OrderControls(IGenericQueryRepositoryBase<OrderEntity> repository)
 
         foreach (var item in basket.Items)
         {
-            if (item.Product is null)
+            if (item.Product is null || item.Product.IsArchived)
                 return new DomainResponse("A product in your basket is no longer available.");
             if (item.Quantity <= 0)
                 return new DomainResponse("Quantity must be at least 1.");

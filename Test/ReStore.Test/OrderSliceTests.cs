@@ -18,6 +18,38 @@ namespace ReStore.Test;
 public class OrderSliceTests : IClassFixture<SqliteStore>
 {
     private readonly SqliteStore _store;
+
+    [Fact]
+    public async Task Admin_search_and_shipping_require_payment_and_preserve_stock()
+    {
+        var (buyer, productId) = await SeedBasket();
+        var created = await CreatePending(buyer).Handle(new CreatePendingOrderCommand
+        {
+            CheckoutRequestId = Guid.NewGuid(), ShippingAddress = Address("Admin test buyer")
+        }, CancellationToken.None);
+        var db = _store.Context;
+        var id = await db.Orders.Where(o => o.BuyerId == buyer).Select(o => o.OrderId).SingleAsync();
+        id.Should().Be(created.Key);
+        var handler = new SetShippingHandler(db);
+        async Task<bool> Set(ShippingStatus status) =>
+            (await handler.Handle(new SetShippingCommand(id, status), CancellationToken.None)).Succeeded;
+
+        (await Set(ShippingStatus.Preparing)).Should().BeFalse();
+        await db.Orders.Where(o => o.OrderId == id).ExecuteUpdateAsync(u =>
+            u.SetProperty(o => o.OrderStatus, OrderStatus.PaymentReceived));
+        (await Set(ShippingStatus.Shipped)).Should().BeFalse();
+        (await Set(ShippingStatus.Preparing)).Should().BeTrue();
+        (await Set(ShippingStatus.Shipped)).Should().BeTrue();
+        (await Set(ShippingStatus.Preparing)).Should().BeFalse();
+        var list = new AdminOrderQueryHandler(Reads(), _store.Mapper, new NoopAppLogger());
+        var query = new AdminOrderQuery { FullSearchPhrase = id.ToString(), ShippingStatus = ShippingStatus.Shipped };
+        var result = await list.Handle(query, CancellationToken.None);
+        result.Data.Single().ShippingStatus.Should().Be("Shipped");
+        result.Data.Single().OrderItems.Single().ProductId.Should().Be(productId);
+        query.ShippingStatus = ShippingStatus.Preparing;
+        (await list.Handle(query, CancellationToken.None)).TotalCount.Should().Be(0);
+        (await db.Products.AsNoTracking().SingleAsync(p => p.ProductId == productId)).QuantityInStock.Should().Be(10);
+    }
     public OrderSliceTests(SqliteStore store) => _store = store;
 
     private GenericQueryRepositoryBase<OrderEntity> Reads(StoreContext? context = null)

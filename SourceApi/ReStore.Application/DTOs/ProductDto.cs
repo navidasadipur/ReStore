@@ -30,6 +30,7 @@ namespace ReStore.Application.DTOs
         /// description is deliberately absent: only the detail query reads it.
         /// </summary>
         public int QuantityInStock { get; set; }
+        public long StockVersion { get; set; }
     }
 
     public class ProductDetailDto : BaseDto

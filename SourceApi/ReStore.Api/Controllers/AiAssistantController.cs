@@ -9,13 +9,16 @@ public class AiAssistantController(IMcpChatClient client) : BaseApiController
 {
     [HttpPost("chat")]
     [HttpPost("/aiAssistant/chat")]
-    public async Task<ActionResult<AiAssistantMessage>> Chat([FromBody] AiAssistantMessage request, CancellationToken cancellationToken)
+    public async Task<ActionResult<AssistantReply>> Chat([FromBody] AiAssistantMessage request, CancellationToken cancellationToken)
     {
         try
         {
             var reply = await client.ChatAsync(request, cancellationToken);
+            if (reply?.ToolCall is { } call && call.Name == "show_catalog" && !string.IsNullOrWhiteSpace(call.CallId)
+                && request.FrontendTools?.Contains(call.Name) == true)
+                return new AssistantReply(null, call, reply.ConversationId);
             if (string.IsNullOrWhiteSpace(reply?.Answer)) return StatusCode(StatusCodes.Status502BadGateway);
-            return new AiAssistantMessage(reply.Answer);
+            return new AssistantReply(reply.Answer, ConversationId: reply.ConversationId);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -40,4 +43,8 @@ public class AiAssistantController(IMcpChatClient client) : BaseApiController
 }
 
 
-public sealed record AiAssistantMessage([Required] string Message);
+public sealed record AiAssistantMessage([Required] string Message, string[]? FrontendTools = null,
+    string? CatalogSearch = null, AssistantToolResult? ToolResult = null, string? ConversationId = null);
+public sealed record AssistantToolResult(string CallId, bool Success, string Detail);
+public sealed record AssistantToolCall(string CallId, string Name, System.Text.Json.JsonElement Arguments);
+public sealed record AssistantReply(string? Message, AssistantToolCall? ToolCall = null, string? ConversationId = null);

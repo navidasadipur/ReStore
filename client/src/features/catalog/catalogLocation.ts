@@ -1,10 +1,11 @@
 import { ProductParams } from '../../app/models/product';
 
 const orderOptions = ['name', 'price', 'priceDesc'];
-const storefrontPageSize = 6;
+export const pageSizes = [6, 12, 24, 48];
 
 export function readCatalogLocation(search: URLSearchParams): ProductParams {
   const page = Number(search.get('page'));
+  const size = Number(search.get('pageSize'));
   const sort = search.get('sort') ?? 'name';
   return {
     searchTerm: search.get('q')?.trim() ?? '',
@@ -12,7 +13,7 @@ export function readCatalogLocation(search: URLSearchParams): ProductParams {
     brands: search.getAll('brand').filter(Boolean),
     orderBy: orderOptions.includes(sort) ? sort : 'name',
     pageNumber: Number.isInteger(page) && page > 0 && page <= 100000 ? page : 1,
-    pageSize: storefrontPageSize,
+    pageSize: pageSizes.includes(size) ? size : 12,
   };
 }
 

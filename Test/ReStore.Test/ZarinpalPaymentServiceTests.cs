@@ -6,6 +6,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using ReStore.Domain.Entities.OrderAggregare;
 using ReStore.Infrastructure.Payments;
+using ReStore.Infrastructure.Repositories;
+using ReStore.Application.Commands;
+using ReStore.Application.Common;
 using Xunit;
 
 namespace ReStore.Test;
@@ -13,6 +16,19 @@ namespace ReStore.Test;
 public sealed class ZarinpalPaymentServiceTests
 {
     private static readonly string Authority = "S" + new string('0', 35);
+
+    [Fact]
+    public async Task Manual_decrease_preserves_units_in_a_recent_payment()
+    {
+        using var store = new SqliteStore();
+        var (_, id) = await SaveAttemptAsync(store, 3);
+        var handler = new AdjustStockHandler(store.Context);
+        var excess = await handler.Handle(new AdjustStockCommand(id, -2, 0), CancellationToken.None);
+        excess.Result.Should().NotBe(ReturnResult.Success);
+        var allowed = await handler.Handle(new AdjustStockCommand(id, -1, 0), CancellationToken.None);
+        allowed.Result.Should().Be(ReturnResult.Success);
+        (await store.Context.Products.SingleAsync(p => p.ProductId == id)).QuantityInStock.Should().Be(2);
+    }
 
     [Fact]
     public async Task Uses_the_saved_total_and_persists_the_authority_before_returning_the_link()
@@ -104,8 +120,9 @@ public sealed class ZarinpalPaymentServiceTests
         var attempt = await store.Context.PaymentAttempts.AsNoTracking().SingleAsync();
         attempt.Status.Should().Be(PaymentAttemptStatus.Succeeded);
         attempt.RefId.Should().Be(reference);
-        (await store.Context.Products.AsNoTracking().SingleAsync(x => x.ProductId == productId))
-            .QuantityInStock.Should().Be(expectedStock);
+        var product = await store.Context.Products.AsNoTracking().SingleAsync(x => x.ProductId == productId);
+        product.QuantityInStock.Should().Be(expectedStock);
+        product.StockVersion.Should().Be(initialStock == expectedStock ? 0 : 1);
     }
 
     [Fact]

@@ -1,3 +1,9 @@
+## Application settings
+
+The production API reads its MCP address, database connection details, CORS origins and listener from SourceApi/ReStore.Api/appsettings.json. appsettings.Development.json supplies local overrides. The React build reads only the Storefront API URL into the browser bundle. The local React server also reads its port from Storefront:DevServerPort.
+
+Keep the database password, JWT signing key, Stripe secrets and Cloudinary credentials in /opt/restore/.env. Before replacing an existing deployment, match the database name/user to the existing PostgreSQL volume, and transfer any custom Cloudinary cloud name or Stripe publishable key to the application settings. Container DNS, published ports and image references belong to Docker Compose. For an offline deployment, specify the local image/tag in the invoking shell.
+
 # Deploying ReStore on the VPS (Docker + Caddy + GHCR)
 
 The manual runbook. Everything here has been executed on the server once; the
@@ -209,7 +215,7 @@ migration, restore the database dump too.
 |---|---|---|
 | `JavaScript heap out of memory` while building | React build on a 1 GB box | Build on a hosted runner (what we do now). If you ever build locally, `NODE_OPTIONS=--max-old-space-size=1024` is already set in the Dockerfile |
 | `apt-get install curl` fails with `404 Not Found` from `deb.debian.org/debian-security` | The .NET 7 image is Debian 11; that mirror's index and pool were out of sync | The Dockerfile no longer installs anything. The healthcheck uses bash's `/dev/tcp`, and `adduser` is already in the base image |
-| `COPY --from=client-build /client/build` fails | `client/.env.production` sets `BUILD_PATH=../SourceApi/ReStore.Api/wwwroot`, so create-react-app wrote outside `/client` | The Dockerfile sets `BUILD_PATH=build` as a real environment variable, which wins over the `.env` file |
+| `COPY --from=client-build /client/build` fails | `client/scripts/run-react.cjs` sets `BUILD_PATH=../SourceApi/ReStore.Api/wwwroot`, so create-react-app wrote outside `/client` | The Dockerfile sets `BUILD_PATH=build` as a real environment variable, which wins over the `.env` file |
 | App starts but never creates tables | `MigrateAsync` failures are caught and logged, not fatal, so the app runs happily against an empty database | `depends_on: db: condition: service_healthy` - the DB is up before the app starts |
 | Deploying ReStore restarts `navid-website` | Running `docker compose up -d` with no service name in a shared project | Always name the service: `docker compose up -d app` / `up -d caddy` |
 | `docker compose` in `/opt/restore` complains a variable is missing | `.env` was not read, or is not readable by the user running compose | `.env` must be `600` and owned by `runner`; run compose as `runner` or `root` |

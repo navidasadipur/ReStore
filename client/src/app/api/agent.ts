@@ -1,9 +1,10 @@
+import type { ChatReply, ChatToolContext } from '../../features/aiAssistant/catalogTool';
 import axios, { AxiosError, AxiosRequestConfig, AxiosResponse } from 'axios';
 import { toast } from 'react-toastify';
 import { store } from '../store/configureStore';
 import { router } from '../router/Routes';
 import { Basket as BasketModel } from '../models/basket';
-import { Order, ShippingAddress } from '../models/order';
+import { AdminOrder, Order, ShippingAddress, ShippingStatus } from '../models/order';
 import { Product } from '../models/product';
 import { UserSession } from '../models/user';
 import { ApiError, Envelope, getErrorMessages, toApiErrorData, unwrapKey, unwrapNothing, unwrapNullable, unwrapOne, unwrapPage } from './contracts';
@@ -106,6 +107,23 @@ const Catalog = {
 };
 
 const Admin = {
+    orders: (page: number, search: string, status: ShippingStatus | '') => {
+        const params = new URLSearchParams({ 'PagingInfo.PageNumber': String(page), 'PagingInfo.PageRecordCount': '12' });
+        if (search) params.set('fullSearchPhrase', search);
+        if (status) params.set('shippingStatus', status);
+        return read(requests.get<Envelope<AdminOrder[]>>('orders/admin', params, true),
+            envelope => unwrapPage(envelope, page, 12), false);
+    },
+    setShipping: (id: number, status: ShippingStatus) =>
+        read(requests.put<Envelope<unknown>>(`orders/${id}/shipping/${status}`, {}), unwrapNothing, false),
+    adjustStock: (id: number, delta: number, version: number) =>
+        read(requests.post<Envelope<unknown>>(`products/${id}/stock`, { delta, version },
+            { handleErrorInView: true }), unwrapNothing, false),
+    inventory: (params: URLSearchParams) =>
+        read(requests.get<Envelope<Product[]>>('products/inventory', params, true),
+            envelope => unwrapPage(envelope, Number(params.get('pageNumber')), Number(params.get('pageSize'))), false),
+    setArchived: (id: number, archived: boolean) =>
+        read(requests.put<Envelope<unknown>>(`products/${id}/archive`, { archived }), unwrapNothing, false),
     createProduct: async (product: any): Promise<Product> => {
         const id = await read(requests.postForm<Envelope<unknown>>('products', createFormData(product)), unwrapKey, false);
         return Catalog.details(id);
@@ -169,8 +187,8 @@ const Payments = {
 };
 
 const AiAssistant = {
-    chat: (message: string, signal: AbortSignal) =>
-        requests.post<{ message: string }>('aiAssistant/chat', { message }, { signal, handleErrorInView: true })
+    chat: (message: string, signal: AbortSignal, context?: ChatToolContext) =>
+        requests.post<ChatReply>('aiAssistant/chat', { message, ...context }, { signal, handleErrorInView: true })
 };
 
 const TestErrors = {

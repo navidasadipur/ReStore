@@ -1,6 +1,8 @@
 using System;
 using Mapster;
 using MapsterMapper;
+using MediatR;
+using ReStore.Application.Commands;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -98,6 +100,7 @@ namespace ReStore.Infrastructure.IoC
             services.AddScoped<OrderControls>();
             services.AddScoped<IControls<OrderEntity>>(provider => provider.GetRequiredService<OrderControls>());
             services.AddScoped<IOrderRepository, OrderRepository>();
+            services.AddScoped<IRequestHandler<SetShippingCommand, UpdateReturn>, SetShippingHandler>();
         }
 
         /// <summary>Basket: aggregate access; the buyer identity itself is supplied by the Api project.</summary>
@@ -109,6 +112,7 @@ namespace ReStore.Infrastructure.IoC
         {
             services.AddScoped<IControls<ProductEntity>, ProductControls>();
             services.AddScoped<IProductQueryRepository, ProductQueryRepository>();
+            services.AddScoped<IRequestHandler<AdjustStockCommand, UpdateReturn>, AdjustStockHandler>();
             services.AddScoped<IImageStorage, CloudinaryImageStorage>();
         }
 

@@ -27,6 +27,7 @@ namespace ReStore.Infrastructure.Repositories
             try
             {
                 var brands = await _context.Products
+                    .Where(product => !product.IsArchived)
                     .AsNoTracking()
                     .Select(product => product.Brand)
                     .Distinct()
@@ -34,6 +35,7 @@ namespace ReStore.Infrastructure.Repositories
                     .ToListAsync(cancellationToken);
 
                 var types = await _context.Products
+                    .Where(product => !product.IsArchived)
                     .AsNoTracking()
                     .Select(product => product.Type)
                     .Distinct()

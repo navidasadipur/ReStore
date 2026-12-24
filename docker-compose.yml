@@ -39,13 +39,10 @@ services:
       - "127.0.0.1:8080:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      ASPNETCORE_URLS: http://+:8080
-      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Username=restoreuser;Password=${POSTGRES_PASSWORD:-secret};Database=restore"
+      PGPASSWORD: ${POSTGRES_PASSWORD:-secret}
       JWTSettings__TokenKey: ${JWT_TOKEN_KEY:-local-only-not-a-real-secret-key-32}
-      StripeSettings__PublishableKey: ${STRIPE_PUBLISHABLE_KEY:-}
       StripeSettings__SecretKey: ${STRIPE_SECRET_KEY:-}
       StripeSettings__WhSecret: ${STRIPE_WEBHOOK_SECRET:-}
-      Cloudinary__CloudName: ${CLOUDINARY_CLOUD_NAME:-}
       Cloudinary__ApiKey: ${CLOUDINARY_API_KEY:-}
       Cloudinary__ApiSecret: ${CLOUDINARY_API_SECRET:-}
 
